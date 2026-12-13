@@ -1,0 +1,117 @@
+{
+  "name": "Nebula",
+  "colors": {
+    "canvas": "1F142E",
+    "edge": "A86382",
+    "inset": "341D39",
+    "card": "492548",
+    "light": "7E4260",
+    "focus": "FFC5CE",
+    "amber": "FFE28D",
+    "ink": "0A1932",
+    "text": "EBF6FF",
+    "sub": "A9C6E0",
+    "danger": "FF857A"
+  },
+  "components": {
+    "skyport": {
+      "texture": "capsulearena_matches:textures/gui/skyport.png",
+      "layout": [
+        2,
+        2,
+        408,
+        112
+      ]
+    },
+    "wordmark": {
+      "texture": "capsulearena_matches:textures/gui/wordmark.png",
+      "layout": [
+        18,
+        20,
+        154,
+        56
+      ]
+    },
+    "courier": {
+      "texture": "capsulearena_matches:textures/gui/courier.png",
+      "layout": [
+        304,
+        17,
+        85,
+        85
+      ]
+    },
+    "time": {
+      "texture": "capsulearena_matches:textures/gui/time.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "death": {
+      "texture": "capsulearena_matches:textures/gui/death.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "personal": {
+      "texture": "capsulearena_matches:textures/gui/personal.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "leader": {
+      "texture": "capsulearena_matches:textures/gui/leader.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "practice": {
+      "texture": "capsulearena_matches:textures/gui/practice.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "tag": {
+      "texture": "capsulearena_matches:textures/gui/tag.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "grid": {
+      "texture": "capsulearena_matches:textures/gui/grid.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    },
+    "join": {
+      "texture": "capsulearena_matches:textures/gui/join.png",
+      "layout": [
+        8,
+        4,
+        18,
+        18
+      ]
+    }
+  }
+}
