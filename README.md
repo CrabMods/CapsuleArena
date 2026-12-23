@@ -2,9 +2,9 @@
 
 Room and match add-on for Minecraft Java 1.21.1 and NeoForge 21.1. Install this JAR and Capsule Arena Combat Port on the server and on every participating client. Use matching versions. The mod ID is `capsulearena_matches`. The original registry ID `capsulearena` belongs to the framework.
 
-In Creative mode, dismount and stand on open, level ground. Press **B** to create a room. Nearby players in the same dimension can use **B → Join a room**. Select your mech and team. Wait for the other players to ready up, then launch. **B** during battle opens the match panel. Closing the window keeps your seat. Use **Leave** to exit. The host can start another round after results.
+In Creative mode, dismount and stand on open, level ground. Press **B** (rebindable in Controls) to create a room. Nearby players in the same dimension can use **B → Join a room**. Select your mech and team. Wait for the other players to ready up, then launch. **B** during battle opens the match panel. Closing the window keeps your seat. Use **Leave** to exit. The host can start another round after results.
 
-创造模式下先离机，在开阔平地按 **B** 建房。相同维度的朋友在房主附近按 **B → 加入房间**，选择机体、分队并准备。房主点击出击。战斗中按 **B** 可查看对局并离开。关闭窗口会保留席位，退房请用「离开房间」。结算后房主可再来一局。
+创造模式下先离机，在开阔平地按 **B** 建房，按键可在设置里改。相同维度的朋友在房主附近按 **B → 加入房间**，选择机体、分队并准备。房主点击出击。战斗中按 **B** 可查看对局并离开。关闭窗口会保留席位，退房请用「离开房间」。结算后房主可再来一局。
 
 | Mode | 玩法 |
 | --- | --- |

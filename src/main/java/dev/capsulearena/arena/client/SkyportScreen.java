@@ -186,7 +186,7 @@ public final class SkyportScreen extends Screen {
         g.fill(3,112,409,114,theme.color("focus"));
         if(state.mode()==0)modes(g);else if(state.phase()==0)lobby(g);else results(g);
         boolean error=state.status()>=1 && state.status()<=8 && state.status()!=7;
-        text(g,error?tr("err"+state.status()):"B  /  "+tr("open")+"     ESC  /  "+tr("close"),14,257,373,error?"danger":"sub");
+        text(g,error?tr("err"+state.status()):openHint()+"ESC  /  "+tr("close"),14,257,373,error?"danger":"sub");
         button(g,385,9,16,16,"x",null,false,this::onClose);
         g.pose().popPose();RenderSystem.disableBlend();
     }
@@ -203,6 +203,10 @@ public final class SkyportScreen extends Screen {
         if(pages<=1 || dy==0)return false;
         page=Math.floorMod(page+(dy<0?1:-1),pages);
         return true;
+    }
+    private String openHint(){
+        var key=ArenaClient.ROOM_KEY;
+        return key.isUnbound()?"":key.getTranslatedKeyMessage().getString()+"  /  "+tr("open")+"     ";
     }
     @Override public boolean keyPressed(int key,int scan,int modifiers){
         if(key==GLFW.GLFW_KEY_ESCAPE && joining){joining=false;return true;}
