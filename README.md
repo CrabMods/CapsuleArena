@@ -31,6 +31,8 @@ The default Skyport theme is drawn by [the pixel art generator](tools/generate_a
 
 ## Build
 
-Place this checkout beside `CapsuleArenaCombatPort` and run `./gradlew :CapsuleArena:jar` from the framework root on Java 21. Capsule Arena AI is optional. When both sibling projects are present, run `./gradlew verifySplit` from the framework to check all three artifacts.
+Use Java 21. This repository builds on its own against the framework archive named by `framework_version` in `gradle.properties`. Put `capsulearena-<version>.jar` in `libs/`, or pass `-Pcapsulearena_jar=<path>`, then run `./gradlew build`. A framework checkout beside this one is also searched.
+
+With the framework and Capsule Arena AI checked out side by side, `./gradlew verifySplit` from the framework root checks all three artifacts together.
 
 Code is distributed under Apache-2.0. See [NOTICE](NOTICE).
