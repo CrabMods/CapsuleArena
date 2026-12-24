@@ -55,5 +55,10 @@
   "arena.matches.90002": "重置神龙",
   "arena.matches.90003": "封神骑士",
   "arena.matches.90004": "黑羽女仆",
-  "arena.matches.open": "竞技场"
+  "arena.matches.open": "竞技场",
+  "arena.matches.hint.switch": "点击空位换队",
+  "arena.matches.hint.difficulty": "D 切换难度",
+  "arena.matches.hint.deck": "1-4 配置出击机体，S 选择母舰，Delete 移除",
+  "arena.matches.hint.leave": "Backspace 离开房间",
+  "arena.matches.hint.close": "Esc 关闭"
 }

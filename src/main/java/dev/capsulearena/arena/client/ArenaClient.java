@@ -28,13 +28,19 @@ public final class ArenaClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event)->{
             var mc=Minecraft.getInstance();
             while(ROOM_KEY.consumeClick()) if(mc.screen==null && mc.player!=null && mc.level!=null) ArenaRoomClient.open();
+            MatchMusicPlayer.tick();
             if(mc.player==null)return;
             ArenaRoomClient.tick();
             ArenaTagClient.tick();
             ArenaGridClient.tick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event)->{
-            ArenaRoomClient.reset(); ArenaTagClient.reset(); ArenaGridClient.reset();
+            MatchMusicPlayer.reset(); ArenaRoomClient.reset(); ArenaTagClient.reset(); ArenaGridClient.reset();
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,MatchMusicPlayer::select);
+        // The imported room panels fill the screen; the battle HUD would show through them.
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Pre event)->{
+            if(Minecraft.getInstance().screen instanceof ArenaRoomScreen room && room.hidesHud())event.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event)->{
             if(Minecraft.getInstance().player==null)return;

@@ -16,7 +16,9 @@ In Creative mode, dismount and stand on open, level ground. Press **B** (rebinda
 | Tag battle | 接力战，选择母舰并配置多台机体，战斗中用 Tab 切换 |
 | AI practice | 加装 Capsule Arena AI 后显示，默认每位玩家对应一台敌方机器人 |
 
-The four defaults work without importing content. Grid and Tag use an explicit local carrier preset if the collection supplies no ship table. If an external ship table exists, its rows and validation take precedence. Imported graphical controls are opt-in for compatible packs via the JVM property `-Dcapsulearena.matches.legacyCanvas=true`.
+The four defaults work without importing content. Grid and Tag use an explicit local carrier preset if the collection supplies no ship table. If an external ship table exists, its rows and validation take precedence. A collection can also bring its own room panels, result panels and music. They switch on when the content declares them. See [Match presentation](docs/MATCH_PRESENTATION.md).
+
+内容包可以附带自己的房间面板、结算面板和对战音乐，声明后自动启用。格式见[对战演出说明](docs/MATCH_PRESENTATION.md)。团队模式的结算会记录每位玩家的星数、击坠和坠机。
 
 ## Replaceable art / 美术组件
 

@@ -6,7 +6,7 @@ import dev.capsulearena.client.hud.*;
 import dev.capsulearena.client.*;
 
 import net.minecraft.client.Minecraft;
-import dev.capsulearena.arena.hud.SourceRoomPanel;
+import dev.capsulearena.arena.hud.*;
 import dev.capsulearena.network.*;
 
 /** Source prepare/start/cancel sprites; MC phase authority and result summary.
@@ -14,9 +14,72 @@ import dev.capsulearena.network.*;
  * explicit leave is available with Backspace, never a vanilla widget. */
 public final class ArenaRoomScreen extends ArenaSourceDialogScreen {
     private final RoomSnapshotPayload snapshot;
-    public ArenaRoomScreen(RoomSnapshotPayload p) {super(SourceRoomPanel.lobby(p.view(),Minecraft.getInstance().player.getUUID()),ignored -> {});snapshot=p;}
+    private final MatchPanels panels;
+    private final MatchPanels.Canvas canvas;
+    private final boolean results;
+    public ArenaRoomScreen(RoomSnapshotPayload p) {super(SourceRoomPanel.lobby(p.view(),Minecraft.getInstance().player.getUUID()),ignored -> {});snapshot=p;
+        var content=MatchPresentation.get();
+        panels=content.panels()==null?null:new MatchPanels(content);
+        results=panels!=null && p.phase()==3;
+        canvas=panels==null?null:results?panels.results(p.view(),Minecraft.getInstance().player.getUUID()):panels.hangar(p.view());
+        if(results) {
+            // The result panels fill the canvas; the room bar keeps only the replay button.
+            panel().bindSprites(panel().dialog().root().name(),java.util.List.of());
+            for(var w:panel().dialog().children())if(!w.name().equals("StartBtn"))panel().setVisible(w.name(),false);
+        }
+    }
     public RoomSnapshotPayload snapshot() {return snapshot;}
-    @Override public boolean mouseClicked(double x,double y,int button) {return !ArenaRoomClient.waiting() && super.mouseClicked(x,y,button);}
+    @Override public boolean mouseClicked(double x,double y,int button) {
+        if(ArenaRoomClient.waiting())return false;
+        if(super.mouseClicked(x,y,button))return true;
+        var self=self();
+        if(button!=0 || panels==null || snapshot.phase()!=0 || snapshot.mode()==11 || self==null || self.team()==0)return false;
+        var v=canvasViewport();
+        int side=panels.emptySlotTeam(snapshot.view(),v.sourceX(x*v.width()/width),v.sourceY(y*v.height()/height));
+        if(side==0 || side==self.team())return false;
+        ArenaRoomClient.send(RoomActionPayload.Action.TEAM,snapshot.room(),snapshot.revision(),0,side);
+        return true;
+    }
+    private RoomSnapshotPayload.Seat self() {
+        var id=Minecraft.getInstance().player.getUUID();
+        return snapshot.seats().stream().filter(s->s.pilot().equals(id)).findFirst().orElse(null);
+    }
+    private static dev.capsulearena.hud.SourceUiPanel.Viewport canvasViewport() {
+        var window=Minecraft.getInstance().getWindow();
+        return dev.capsulearena.hud.SourceUiPanel.fit(window.getWidth()/window.getGuiScale(),window.getHeight()/window.getGuiScale());
+    }
+    boolean hidesHud() { return panels!=null; }
+    private String hint() {
+        var parts=new java.util.ArrayList<String>();
+        var self=self();
+        if(snapshot.phase()==0 && self!=null) {
+            if(panels!=null && self.team()!=0 && snapshot.mode()!=11)parts.add("switch");
+            if(snapshot.mode()==11 && snapshot.host().equals(self.pilot()))parts.add("difficulty");
+            if(dev.capsulearena.arena.battle.SourceRoomRoster.deckMode(snapshot.mode()))parts.add("deck");
+        }
+        parts.add("leave");parts.add("close");
+        return parts.stream().map(k->net.minecraft.client.resources.language.I18n.get("arena.matches.hint."+k)).collect(java.util.stream.Collectors.joining("    "));
+    }
+    @Override public void render(net.minecraft.client.gui.GuiGraphics g,int mouseX,int mouseY,float partial) {
+        super.render(g,mouseX,mouseY,partial);
+        var v=canvasViewport();
+        g.pose().pushPose();g.pose().translate(v.x(),v.y(),0);
+        g.pose().scale((float)v.scale(),(float)v.scale(),1);
+        if(canvas!=null)for(var name:canvas.names()) {
+            var info=minecraft.getConnection()==null?null:minecraft.getConnection().getPlayerInfo(name.pilot());
+            text(g,info==null?name.pilot().toString().substring(0,6):info.getProfile().getName(),name.x(),name.y(),name.width(),0xffffffff);
+        }
+        String hint=hint();float scale=1.5f;
+        g.fill(0,0,1024,24,0xa0061020);
+        text(g,hint,(1024-font.width(hint)*scale)/2,6,1024,0xffc7e2f3);
+        g.pose().popPose();
+    }
+    /** The game font at the 12 px line height of the imported panels. */
+    private void text(net.minecraft.client.gui.GuiGraphics g,String value,float x,float y,int width,int color) {
+        g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(1.5f,1.5f,1);
+        g.drawString(font,font.plainSubstrByWidth(value,(int)(width/1.5f)),0,0,color,false);
+        g.pose().popPose();
+    }
     @Override public boolean mouseReleased(double x,double y,int button) {
         if(ArenaRoomClient.waiting())return false;String name=panel().pressed();boolean yes=super.mouseReleased(x,y,button);if(!yes)return false;
         switch(name) {
@@ -29,15 +92,18 @@ public final class ArenaRoomScreen extends ArenaSourceDialogScreen {
     private void send(RoomActionPayload.Action action,int value) {ArenaRoomClient.send(action,snapshot.room(),snapshot.revision(),value,0);}
     /** In the results phase, the persona badges (HudPersona.Badge) of the viewer's unit over its unit frame. */
     @Override protected java.util.List<dev.capsulearena.hud.SourceUiPanel.Draw> overlayDraws() {
-        if(snapshot.phase()!=3)return java.util.List.of();
+        var draws=new java.util.ArrayList<dev.capsulearena.hud.SourceUiPanel.Draw>();
+        if(canvas!=null)draws.addAll(canvas.draws());
+        // The result frame covers the bar, so its button is drawn again on top.
+        if(results)draws.addAll(panel().draws());
+        if(snapshot.phase()!=3)return java.util.List.copyOf(draws);
         var seat=snapshot.seats().stream().filter(s->s.pilot().equals(Minecraft.getInstance().player.getUUID())).findFirst().orElse(null);
         var unit=seat==null?null:dev.capsulearena.data.UnitRegistry.getUnit(Integer.toString(seat.unit()));
         var persona=unit==null?null:unit.getHudPersona();
-        if(persona==null || persona.results().isEmpty())return java.util.List.of();
+        if(persona==null || persona.results().isEmpty())return java.util.List.copyOf(draws);
         var root=panel().dialog().root();
         var frame=panel().dialog().children().stream().filter(w->w.name().equals("UnitFrameIcon")).findFirst().orElseThrow();
         String texture=ArenaPersonaHudRenderer.texture(persona).toString();
-        var draws=new java.util.ArrayList<dev.capsulearena.hud.SourceUiPanel.Draw>();
         for(var badge:persona.results()) {
             int[] r=persona.sprite(badge.sprite());
             int w=(int)Math.round(r[2]*persona.scale()),h=(int)Math.round(r[3]*persona.scale());

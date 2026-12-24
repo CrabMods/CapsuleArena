@@ -18,7 +18,11 @@ final class ArenaTheme {
     private final Map<String,Layer> layers=new HashMap<>();
     private static ArenaTheme current;
     private String name="Skyport";
-    static boolean legacy() {return Boolean.getBoolean("capsulearena.matches.legacyCanvas");}
+    /** Imported room panels replace the built-in screen when the content declares them; the property forces either. */
+    static boolean legacy() {
+        String forced=System.getProperty("capsulearena.matches.legacyCanvas");
+        return forced==null ? dev.capsulearena.arena.hud.MatchPresentation.get().roomPanels() : Boolean.parseBoolean(forced);
+    }
     static void reload(ResourceManager resources) { current=null; }
     static ArenaTheme get(){
         if(current==null)current=new ArenaTheme(Minecraft.getInstance().getResourceManager());

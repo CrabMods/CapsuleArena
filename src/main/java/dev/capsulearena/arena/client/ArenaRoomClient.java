@@ -19,9 +19,14 @@ public final class ArenaRoomClient {
     private static RoomActionPayload.Action action;
     private static int waiting;
     private static int mutationCooldown;
+    private static final int TOO_SOON=8,MAX_RETRIES=5;
+    private static RoomActionPayload sent;
+    private static int retries;
+    private static boolean resend;
     public static void open() {if(pending==null)send(RoomActionPayload.Action.OPEN,RoomActionPayload.NONE,0,0,1);}
     public static void send(RoomActionPayload.Action intent,UUID room,long revision,int value,int team) {
-        if(pending!=null || intent!=RoomActionPayload.Action.OPEN && intent!=RoomActionPayload.Action.LEAVE && mutationCooldown>0)return;
+        if(resend && intent==RoomActionPayload.Action.LEAVE)resend=false;
+        if(pending!=null || resend || intent!=RoomActionPayload.Action.OPEN && intent!=RoomActionPayload.Action.LEAVE && mutationCooldown>0)return;
         pending=UUID.randomUUID();action=intent;waiting=0;
         if(intent==RoomActionPayload.Action.SELECT || intent==RoomActionPayload.Action.SELECT_BANK) {
             SourceModelActionCatalog.preloadUnit(Integer.toString(value));
@@ -30,9 +35,10 @@ public final class ArenaRoomClient {
         // acknowledgement must not expose another mutation in the same tick.
         // Pace source controls instead of dropping a valid click at the server.
         if(intent!=RoomActionPayload.Action.OPEN && intent!=RoomActionPayload.Action.LEAVE)mutationCooldown=3;
-        PacketDistributor.sendToServer(new RoomActionPayload(pending,room,revision,intent,value,team));
+        sent=new RoomActionPayload(pending,room,revision,intent,value,team);retries=0;
+        PacketDistributor.sendToServer(sent);
     }
-    public static boolean waiting() {return pending!=null || mutationCooldown>0;}
+    public static boolean waiting() {return pending!=null || mutationCooldown>0 || resend;}
     public static RoomSnapshotPayload current() {return current;}
     public static void receive(RoomSnapshotPayload p) {
         var mc=Minecraft.getInstance();if(mc.player==null || mc.level==null)return;
@@ -40,6 +46,12 @@ public final class ArenaRoomClient {
         boolean inspect=reply && action==RoomActionPayload.Action.OPEN;
         boolean update=p.request().equals(RoomActionPayload.NONE) && current!=null && p.room().equals(current.room());
         if(!reply && !update)return;
+        if(reply && p.status()==TOO_SOON && sent!=null && retries<MAX_RETRIES) {
+            // A slow server tick can still be inside its quiet window after ours has passed. The input
+            // was valid, so repeat it instead of losing it.
+            pending=null;resend=true;mutationCooldown=3;
+            return;
+        }
         if(current!=null && p.room().equals(current.room()) && p.revision()<current.revision()) {
             if(reply)pending=null;return;
         }
@@ -69,7 +81,9 @@ public final class ArenaRoomClient {
             return;
         }
         if(p.phase()==4 || p.status()==7) {if(mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen)mc.setScreen(null);return;}
-        if(p.phase()==2) {if(mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen)mc.setScreen(null);return;}
+        // Opening the room during a match shows it, so the player can check the seats or leave.
+        boolean watching=inspect || mc.screen instanceof ArenaRoomScreen open && open.snapshot().phase()==2;
+        if(p.phase()==2 && !watching) {if(mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen)mc.setScreen(null);return;}
         if((mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen) && !reply)return;
         boolean allowed=mc.screen==null || mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomSetupScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen;
         if(allowed && (reply || p.phase()==3 || mc.screen instanceof ArenaRoomScreen)) {
@@ -77,7 +91,15 @@ public final class ArenaRoomClient {
             else mc.setScreen(new ArenaRoomScreen(p));
         }
     }
-    public static void tick() {if(mutationCooldown>0)mutationCooldown--;if(pending!=null && ++waiting>100){pending=null;action=null;}}
-    public static void reset() {current=null;pending=null;action=null;waiting=mutationCooldown=0;}
+    public static void tick() {
+        if(mutationCooldown>0)mutationCooldown--;
+        if(resend && mutationCooldown==0) {
+            resend=false;retries++;waiting=0;pending=UUID.randomUUID();mutationCooldown=3;
+            sent=new RoomActionPayload(pending,sent.room(),sent.revision(),sent.action(),sent.value(),sent.team());
+            PacketDistributor.sendToServer(sent);
+        }
+        if(pending!=null && ++waiting>100){pending=null;action=null;}
+    }
+    public static void reset() {current=null;pending=null;action=null;sent=null;resend=false;waiting=mutationCooldown=retries=0;}
     private ArenaRoomClient() {}
 }

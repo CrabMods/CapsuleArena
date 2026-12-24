@@ -18,7 +18,7 @@ public final class ArenaRoomSetupScreen extends ArenaSourceDialogScreen {
     public ArenaRoomSetupScreen(RoomSnapshotPayload snapshot) {
         super(SourceRoomPanel.setup(1,1,0,false),ignored -> {});
         var list=new ArrayList<RoomSnapshotPayload.Offer>();
-        for(int mode:dev.capsulearena.arena.battle.SourceRoomRoster.supportedModes())
+        for(int mode:dev.capsulearena.arena.battle.SourceRoomRoster.supportedModes()) if(mode!=11 || dev.capsulearena.api.PracticeMatch.available())
             list.add(new RoomSnapshotPayload.Offer(RoomActionPayload.NONE,0,mode,0));
         list.add(new RoomSnapshotPayload.Offer(RoomActionPayload.NONE,0,1,0,1));
         list.addAll(snapshot.offers());offers=List.copyOf(list);rebind();

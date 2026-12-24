@@ -55,5 +55,10 @@
   "arena.matches.90002": "Reset Dragon",
   "arena.matches.90003": "Corona",
   "arena.matches.90004": "Kurohane",
-  "arena.matches.open": "Arena"
+  "arena.matches.open": "Arena",
+  "arena.matches.hint.switch": "Click an empty slot to change team",
+  "arena.matches.hint.difficulty": "D: difficulty",
+  "arena.matches.hint.deck": "1-4: deck, S: ship, Delete: remove",
+  "arena.matches.hint.leave": "Backspace: leave the room",
+  "arena.matches.hint.close": "Esc: close"
 }

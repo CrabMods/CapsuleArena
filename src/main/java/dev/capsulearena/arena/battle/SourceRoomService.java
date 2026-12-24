@@ -29,6 +29,8 @@ public final class SourceRoomService {
         final Map<UUID,UnitEntity> suits=new LinkedHashMap<>();
         final Map<UUID,ReturnPoint> returns=new LinkedHashMap<>();
         SourceBattleMatchController match;
+        /** Stars and defeats credited to each attacker this round. */
+        final Map<UUID,SourcePersonalRankRuntime.Score> credits=new HashMap<>();
         Room(ServerPlayer host,int mode,int unit,int team) {
             level=host.serverLevel(); origin=host.position();
             roster=new SourceRoomRoster(UUID.randomUUID(),host.getUUID(),mode,180,unit,team);pilots.put(host.getUUID(),host);
@@ -207,7 +209,7 @@ public final class SourceRoomService {
         }
     }
     private static void resetMatch(Room room) {
-        if(room.match!=null)room.match.close();room.match=null;room.suits.clear();
+        if(room.match!=null)room.match.close();room.match=null;room.suits.clear();room.credits.clear();
         for(var entry:room.returns.entrySet()) {
             var p=room.pilots.get(entry.getKey());var point=entry.getValue();
             if(p!=null && p.serverLevel()==room.level && p.getVehicle()==null && p.isAlive())
@@ -242,13 +244,40 @@ public final class SourceRoomService {
                 ?personal.standings():List.<SourcePersonalRankRuntime.Placement>of();
         var seats=room.roster.seats().stream().map(s -> {
             var placement=standings.stream().filter(v->v.pilot().equals(s.pilot())).findFirst().orElse(null);
-            var score=placement==null?new SourcePersonalRankRuntime.Score(0,0,0):placement.score();
+            var score=placement==null?teamScore(room,s.pilot()):placement.score();
             return new RoomSnapshotPayload.Seat(s.pilot(),s.unitId(),s.team(),s.ready(),
                 room.suits.containsKey(s.pilot())?room.suits.get(s.pilot()).getId():-1,s.banks(),s.shipId(),
                 score.starsRaw(),score.killsRaw(),score.deathsRaw(),placement==null?0:placement.rank());
         }).toList();
         return new RoomSnapshotPayload(request,status,room.roster.id(),room.roster.revision(),room.roster.host(),room.roster.mode(),room.roster.duration(),
                 room.roster.phase().ordinal(),winner,s1,s2,seats,List.of(),room.roster.roomType(),room.roster.aiDifficulty());
+    }
+    private static UUID pilotOf(Room room,UnitEntity unit) {
+        return room.suits.entrySet().stream().filter(e->e.getValue()==unit).map(Map.Entry::getKey).findFirst().orElse(null);
+    }
+    private static SourcePersonalRankRuntime.Score teamScore(Room room,UUID pilot) {
+        var credit=room.credits.getOrDefault(pilot,new SourcePersonalRankRuntime.Score(0,0,0));
+        var participant=room.match==null?null:room.match.session().participant(pilot);
+        return new SourcePersonalRankRuntime.Score(credit.starsRaw(),credit.killsRaw(),participant==null?0:participant.deathSequence());
+    }
+    /**
+     * Team rounds keep each pilot's own score as well. The original server's shared defeat code adds the
+     * destroyed unit's star byte to the attacker's +0E at 47C202 and one to its +12 at 47C218. Leader
+     * rounds (47BD30..47BFF0) add five times the byte when either unit is marked, then join at 47C212.
+     * A defeat without an attacker credits nobody. Personal rounds keep their own ranked score.
+     */
+    public static void onUnitDefeated(dev.capsulearena.api.UnitDefeatedEvent event) {
+        var victim=event.victim();var attacker=event.attacker();
+        if(!(victim.level() instanceof ServerLevel level) || event.match().session().phase()!=SourceBattleSession.Phase.RUNNING)return;
+        for(var room:rooms(level.getServer()).values()) {
+            if(room.match!=event.match())continue;
+            var pilot=pilotOf(room,attacker);
+            if(pilot==null || pilot.equals(pilotOf(room,victim)))return;
+            int stars=SourceRoomUnitBanks.bank(victim.getUnitId()).starByteRaw();
+            if(room.match instanceof SourceLeaderMatchController && (victim.isSourceLeader() || attacker.isSourceLeader()))stars*=5;
+            room.credits.put(pilot,room.credits.getOrDefault(pilot,new SourcePersonalRankRuntime.Score(0,0,0)).credited(stars));
+            return;
+        }
     }
     public static void leave(ServerPlayer player) {
         var room=member(player);if(room==null)return;
