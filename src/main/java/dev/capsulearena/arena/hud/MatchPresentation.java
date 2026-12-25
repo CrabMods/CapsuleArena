@@ -17,7 +17,7 @@ import java.util.*;
  */
 public record MatchPresentation(boolean roomPanels, Panels panels, Music music, SourceUiLibrary library) {
     /** Panel ids by role inside the UI carrier. */
-    public record Panels(String hangar, String result, String resultUnit, String resultPlayer, String resultPoints) {}
+    public record Panels(String hangar, String result, String resultUnit, String resultPlayer) {}
     public record Track(String main, String ambient) {}
     public record Music(String room, String result, String battle, int fadeInMs, int fadeOutMs,
                         Map<String, Track> maps, Map<String, String> placements) {
@@ -52,9 +52,9 @@ public record MatchPresentation(boolean roomPanels, Panels panels, Music music, 
             if (ui == null) throw new IllegalArgumentException("match panels need match-ui.json");
             var p = table.getAsJsonObject("panels");
             panels = new Panels(text(p, "hangar"), text(p, "result"), text(p, "resultUnit"),
-                    text(p, "resultPlayer"), text(p, "resultPoints"));
+                    text(p, "resultPlayer"));
             library = SourceUiLibrary.parse(ui);
-            for (String id : List.of(panels.hangar, panels.result, panels.resultUnit, panels.resultPlayer, panels.resultPoints))
+            for (String id : List.of(panels.hangar, panels.result, panels.resultUnit, panels.resultPlayer))
                 if (library.dialog(id) == null) throw new IllegalArgumentException("match panel " + id);
         }
         return new MatchPresentation(table.has("roomPanels") && table.get("roomPanels").getAsBoolean(), panels,

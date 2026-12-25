@@ -1,4 +1,5 @@
 {
+  "arena.matches.more": "Also in the room: %s",
   "key.capsulearena_matches.open": "Arena rooms",
   "arena.matches.time": "Team battle",
   "arena.matches.death": "Deathmatch",

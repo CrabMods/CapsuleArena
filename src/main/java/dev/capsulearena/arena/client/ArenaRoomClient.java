@@ -15,6 +15,7 @@ import java.util.UUID;
  * not open a screen after disconnect, nor regress a newer room revision. */
 public final class ArenaRoomClient {
     private static RoomSnapshotPayload current;
+    private static dev.capsulearena.arena.network.RoomAssistsPayload assists;
     private static UUID pending;
     private static RoomActionPayload.Action action;
     private static int waiting;
@@ -40,6 +41,9 @@ public final class ArenaRoomClient {
     }
     public static boolean waiting() {return pending!=null || mutationCooldown>0 || resend;}
     public static RoomSnapshotPayload current() {return current;}
+    public static void receiveAssists(dev.capsulearena.arena.network.RoomAssistsPayload p) {assists=p;}
+    /** The pilot's assists in this room's finished round, or null when the server does not count them. */
+    static Integer assists(UUID room,UUID pilot) {return assists==null || !assists.room().equals(room)?null:assists.assists().get(pilot);}
     public static void receive(RoomSnapshotPayload p) {
         var mc=Minecraft.getInstance();if(mc.player==null || mc.level==null)return;
         boolean reply=pending!=null && pending.equals(p.request());
@@ -100,6 +104,6 @@ public final class ArenaRoomClient {
         }
         if(pending!=null && ++waiting>100){pending=null;action=null;}
     }
-    public static void reset() {current=null;pending=null;action=null;sent=null;resend=false;waiting=mutationCooldown=retries=0;}
+    public static void reset() {current=null;assists=null;pending=null;action=null;sent=null;resend=false;waiting=mutationCooldown=retries=0;}
     private ArenaRoomClient() {}
 }

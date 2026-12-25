@@ -39,6 +39,7 @@ public final class ArenaMod {
         modBus.addListener(ArenaMod::registerPayloads);
         NeoForge.EVENT_BUS.addListener(SourceRoomService::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SourceRoomService::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(SourceRoomService::onUnitDamaged);
         NeoForge.EVENT_BUS.addListener(SourceRoomService::onUnitDefeated);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event)->{
             if(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)SourceRoomService.forget(player);
@@ -73,5 +74,7 @@ public final class ArenaMod {
         ).playToClient(RoomSnapshotPayload.TYPE,RoomSnapshotPayload.STREAM_CODEC,
                 (payload,context) -> context.enqueueWork(() -> RoomClientBridge.receive(payload))
         );
+        event.registrar("1").optional().playToClient(RoomAssistsPayload.TYPE,RoomAssistsPayload.STREAM_CODEC,
+                (payload,context) -> context.enqueueWork(() -> RoomClientBridge.receive(payload)));
     }
 }

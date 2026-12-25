@@ -20,6 +20,7 @@ public final class ArenaClient {
             event.register(ROOM_KEY);
             event.register(TAG_KEY);
             RoomClientBridge.install(ArenaRoomClient::receive);
+            RoomClientBridge.installAssists(ArenaRoomClient::receiveAssists);
             TagClientBridge.install(ArenaTagClient::receive);
             GridClientBridge.install(ArenaGridClient::receive);
             CombatInput.register(ArenaGridClient::key);

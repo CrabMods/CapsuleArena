@@ -1,6 +1,7 @@
 package dev.capsulearena.arena.battle;
 import dev.capsulearena.api.PracticeMatch;
 import dev.capsulearena.arena.network.RoomActionPayload;
+import dev.capsulearena.arena.network.RoomAssistsPayload;
 import dev.capsulearena.arena.network.RoomSnapshotPayload;
 
 import dev.capsulearena.battle.*;
@@ -31,6 +32,7 @@ public final class SourceRoomService {
         SourceBattleMatchController match;
         /** Stars and defeats credited to each attacker this round. */
         final Map<UUID,SourcePersonalRankRuntime.Score> credits=new HashMap<>();
+        final SourceAssistRuntime assists=new SourceAssistRuntime();
         Room(ServerPlayer host,int mode,int unit,int team) {
             level=host.serverLevel(); origin=host.position();
             roster=new SourceRoomRoster(UUID.randomUUID(),host.getUUID(),mode,180,unit,team);pilots.put(host.getUUID(),host);
@@ -209,7 +211,7 @@ public final class SourceRoomService {
         }
     }
     private static void resetMatch(Room room) {
-        if(room.match!=null)room.match.close();room.match=null;room.suits.clear();room.credits.clear();
+        if(room.match!=null)room.match.close();room.match=null;room.suits.clear();room.credits.clear();room.assists.clear();
         for(var entry:room.returns.entrySet()) {
             var p=room.pilots.get(entry.getKey());var point=entry.getValue();
             if(p!=null && p.serverLevel()==room.level && p.getVehicle()==null && p.isAlive())
@@ -218,6 +220,11 @@ public final class SourceRoomService {
         room.returns.clear();
     }
     private static void broadcast(Room room,UUID request,int status) {
+        if(room.roster.phase()==SourceRoomRoster.Phase.RESULTS) {
+            var assists=new RoomAssistsPayload(room.roster.id(),room.roster.seats().stream()
+                    .collect(java.util.stream.Collectors.toMap(SourceRoomRoster.Seat::pilot,s->room.assists.assists(s.pilot()))));
+            for(var p:List.copyOf(room.pilots.values()))if(p.connection.hasChannel(RoomAssistsPayload.TYPE))PacketDistributor.sendToPlayer(p,assists);
+        }
         for(var p:List.copyOf(room.pilots.values()))PacketDistributor.sendToPlayer(p,snapshot(p,room,request,status));
     }
     private static RoomSnapshotPayload snapshot(ServerPlayer viewer,Room room,UUID request,int status) {
@@ -271,6 +278,9 @@ public final class SourceRoomService {
         if(!(victim.level() instanceof ServerLevel level) || event.match().session().phase()!=SourceBattleSession.Phase.RUNNING)return;
         for(var room:rooms(level.getServer()).values()) {
             if(room.match!=event.match())continue;
+            // A practice bot has no seat, so the unit itself names the victim.
+            room.assists.defeated(victim.getUUID(),pilotOf(room,attacker),victim.getMaxHealth(),
+                    room.roster.seats().stream().map(SourceRoomRoster.Seat::pilot).toList(),p->bank(room,p));
             var pilot=pilotOf(room,attacker);
             if(pilot==null || pilot.equals(pilotOf(room,victim)))return;
             int stars=SourceRoomUnitBanks.bank(victim.getUnitId()).starByteRaw();
@@ -278,6 +288,24 @@ public final class SourceRoomService {
             room.credits.put(pilot,room.credits.getOrDefault(pilot,new SourcePersonalRankRuntime.Score(0,0,0)).credited(stars));
             return;
         }
+    }
+    public static void onUnitDamaged(dev.capsulearena.api.UnitDamagedEvent event) {
+        var victim=event.victim();
+        if(!(victim.level() instanceof ServerLevel level) || event.match().session().phase()!=SourceBattleSession.Phase.RUNNING)return;
+        for(var room:rooms(level.getServer()).values()) {
+            if(room.match!=event.match())continue;
+            var pilot=pilotOf(room,event.attacker());
+            if(pilot!=null)room.assists.damaged(victim.getUUID(),pilot,bank(room,pilot),event.healthLost());
+            return;
+        }
+    }
+    /** The position of the pilot's current unit in the sortie list. */
+    private static int bank(Room room,UUID pilot) {
+        var unit=room.suits.get(pilot);var seat=room.roster.seat(pilot);
+        if(unit==null || seat==null)return 0;
+        for(int i=0;i<seat.banks().size();i++)
+            if(SourceRoomUnitBanks.forms(seat.banks().get(i),room.roster.mode()).containsKey(unit.getUnitId()))return i;
+        return 0;
     }
     public static void leave(ServerPlayer player) {
         var room=member(player);if(room==null)return;
@@ -309,6 +337,8 @@ public final class SourceRoomService {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if(event.getLevel() instanceof ServerLevel level)for(var room:List.copyOf(rooms(level.getServer()).values()))if(room.level==level)close(room);
     }
+    /** The player's assists in the current round. */
+    public static int assists(ServerPlayer player) {var r=member(player);return r==null?0:r.assists.assists(player.getUUID());}
     public static SourceBattleMatchController matchFor(ServerPlayer player) {var r=member(player);return r==null?null:r.match;}
     public static void forget(ServerPlayer player) {
         leave(player);var limits=LAST_MUTATION.get(player.getServer());

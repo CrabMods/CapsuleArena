@@ -4,6 +4,7 @@ import dev.capsulearena.arena.network.RoomSnapshotPayload;
 
 import dev.capsulearena.client.hud.*;
 import dev.capsulearena.client.*;
+import dev.capsulearena.client.renderer.UnitPreview;
 
 import net.minecraft.client.Minecraft;
 import dev.capsulearena.arena.hud.*;
@@ -21,7 +22,7 @@ public final class ArenaRoomScreen extends ArenaSourceDialogScreen {
         var content=MatchPresentation.get();
         panels=content.panels()==null?null:new MatchPanels(content);
         results=panels!=null && p.phase()==3;
-        canvas=panels==null?null:results?panels.results(p.view(),Minecraft.getInstance().player.getUUID()):panels.hangar(p.view());
+        canvas=panels==null?null:results?panels.results(p.view(),Minecraft.getInstance().player.getUUID(),ArenaRoomClient.assists(p.room(),Minecraft.getInstance().player.getUUID())):panels.hangar(p.view());
         if(results) {
             // The result panels fill the canvas; the room bar keeps only the replay button.
             panel().bindSprites(panel().dialog().root().name(),java.util.List.of());
@@ -66,14 +67,49 @@ public final class ArenaRoomScreen extends ArenaSourceDialogScreen {
         g.pose().pushPose();g.pose().translate(v.x(),v.y(),0);
         g.pose().scale((float)v.scale(),(float)v.scale(),1);
         if(canvas!=null)for(var name:canvas.names()) {
-            var info=minecraft.getConnection()==null?null:minecraft.getConnection().getPlayerInfo(name.pilot());
-            text(g,info==null?name.pilot().toString().substring(0,6):info.getProfile().getName(),name.x(),name.y(),name.width(),0xffffffff);
+            text(g,name(name.pilot()),name.x(),name.y(),name.width(),0xffffffff);
+        }
+        if(canvas!=null)units(g);
+        if(panels!=null && !results) {
+            // The panel has eight slots; the room allows more pilots.
+            var more=MatchPanels.unplaced(snapshot.view()).stream().map(s->name(s.pilot())).toList();
+            if(!more.isEmpty())text(g,net.minecraft.client.resources.language.I18n.get("arena.matches.more",String.join(", ",more)),10,30,1004,0xffffffff);
         }
         String hint=hint();float scale=1.5f;
         g.fill(0,0,1024,24,0xa0061020);
         text(g,hint,(1024-font.width(hint)*scale)/2,6,1024,0xffc7e2f3);
         g.pose().popPose();
     }
+    private String name(java.util.UUID pilot) {
+        var info=minecraft.getConnection()==null?null:minecraft.getConnection().getPlayerInfo(pilot);
+        return info==null?pilot.toString().substring(0,6):info.getProfile().getName();
+    }
+    /** Units standing in the canvas, all at one scale unless one would leave its rectangle. */
+    private void units(net.minecraft.client.gui.GuiGraphics g) {
+        float seconds=(net.minecraft.Util.getMillis()-opened)/1000f;
+        boolean loaded=false;
+        g.flush();
+        com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
+        for(var unit:canvas.units()) {
+            if(missing.contains(unit.id()))continue;
+            String id=Integer.toString(unit.id());
+            // One new model per frame keeps the screen responsive while a full room loads.
+            if(!UnitPreview.loaded(id)) {if(loaded)continue;loaded=true;}
+            var size=UnitPreview.bounds(id);
+            if(size==null){missing.add(unit.id());continue;}
+            float scale=Math.min(unit.height()/Math.max(STANDING_BLOCKS,size.top()-Math.min(0,size.bottom())),unit.width()*.75f/Math.max(.1f,size.reach()));
+            g.pose().pushPose();
+            g.pose().translate(unit.x()+unit.width()/2,unit.y()+unit.height()+Math.min(0,size.bottom())*scale,200);
+            g.pose().scale(scale,-scale,scale);
+            UnitPreview.draw(id,seconds,g.pose(),g.bufferSource(),net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+            g.pose().popPose();
+        }
+        g.flush();
+        com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+    }
+    private static final float STANDING_BLOCKS=2.6f;
+    private final long opened=net.minecraft.Util.getMillis();
+    private final java.util.Set<Integer> missing=new java.util.HashSet<>();
     /** The game font at the 12 px line height of the imported panels. */
     private void text(net.minecraft.client.gui.GuiGraphics g,String value,float x,float y,int width,int color) {
         g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(1.5f,1.5f,1);
@@ -93,7 +129,10 @@ public final class ArenaRoomScreen extends ArenaSourceDialogScreen {
     /** In the results phase, the persona badges (HudPersona.Badge) of the viewer's unit over its unit frame. */
     @Override protected java.util.List<dev.capsulearena.hud.SourceUiPanel.Draw> overlayDraws() {
         var draws=new java.util.ArrayList<dev.capsulearena.hud.SourceUiPanel.Draw>();
-        if(canvas!=null)draws.addAll(canvas.draws());
+        if(canvas!=null) {
+            draws.addAll(canvas.draws());
+            for(var unit:canvas.units())if(missing.contains(unit.id()) && unit.portrait()!=null)draws.add(unit.portrait());
+        }
         // The result frame covers the bar, so its button is drawn again on top.
         if(results)draws.addAll(panel().draws());
         if(snapshot.phase()!=3)return java.util.List.copyOf(draws);

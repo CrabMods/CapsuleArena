@@ -18,7 +18,7 @@ In Creative mode, dismount and stand on open, level ground. Press **B** (rebinda
 
 The four defaults work without importing content. Grid and Tag use an explicit local carrier preset if the collection supplies no ship table. If an external ship table exists, its rows and validation take precedence. A collection can also bring its own room panels, result panels and music. They switch on when the content declares them. See [Match presentation](docs/MATCH_PRESENTATION.md).
 
-内容包可以附带自己的房间面板、结算面板和对战音乐，声明后自动启用。格式见[对战演出说明](docs/MATCH_PRESENTATION.md)。团队模式的结算会记录每位玩家的星数、击坠和坠机。
+内容包可以附带自己的房间面板、结算面板和对战音乐，声明后自动启用。格式见[对战演出说明](docs/MATCH_PRESENTATION.md)。团队模式的结算会记录每位玩家的星数、击坠、辅助和坠机。房间最多 12 人。
 
 ## Replaceable art / 美术组件
 
