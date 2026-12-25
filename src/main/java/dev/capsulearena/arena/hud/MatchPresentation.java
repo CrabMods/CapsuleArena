@@ -4,34 +4,30 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.capsulearena.content.ContentIdentity;
 import dev.capsulearena.content.PrivateContentStreams;
-import dev.capsulearena.hud.SourceUiLibrary;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Client presentation of a match supplied by imported content: its room panels, its result panels
- * and its music. Read from {@code presentation/match.json} and {@code presentation/match-ui.json}
- * in a content resource folder, see docs/MATCH_PRESENTATION.md. Either file may be absent.
+ * Match music supplied by imported content. Read from {@code presentation/match.json} in a content
+ * resource folder, see docs/MATCH_PRESENTATION.md. The file may be absent.
  * Nothing here affects the match, so a server does not need the files.
  */
-public record MatchPresentation(boolean roomPanels, Panels panels, Music music, SourceUiLibrary library) {
-    /** Panel ids by role inside the UI carrier. */
-    public record Panels(String hangar, String result, String resultUnit, String resultPlayer) {}
+public record MatchPresentation(Music music) {
     public record Track(String main, String ambient) {}
     public record Music(String room, String result, String battle, int fadeInMs, int fadeOutMs,
                         Map<String, Track> maps, Map<String, String> placements) {
         /** The track pair of the map placed in this dimension, or of the pack's default map. */
         public Track battle(String dimension) { return maps.get(placements.getOrDefault(dimension, battle)); }
     }
-    public static final MatchPresentation NONE = new MatchPresentation(false, null, null, null);
+    public static final MatchPresentation NONE = new MatchPresentation(null);
 
     private static final class Bundled { static final MatchPresentation VALUE = load(); }
     public static MatchPresentation get() { return Bundled.VALUE; }
 
     private static MatchPresentation load() {
         JsonObject table = read("match.json");
-        return table == null ? NONE : parse(table, read("match-ui.json"));
+        return table == null ? NONE : parse(table);
     }
 
     private static JsonObject read(String file) {
@@ -44,21 +40,10 @@ public record MatchPresentation(boolean roomPanels, Panels panels, Music music, 
         }
     }
 
-    public static MatchPresentation parse(JsonObject table, JsonObject ui) {
+    /** Other keys, such as the panels of earlier versions, are ignored. */
+    public static MatchPresentation parse(JsonObject table) {
         if (table.get("schemaVersion").getAsInt() != 1) throw new IllegalArgumentException("match presentation schema");
-        Panels panels = null;
-        SourceUiLibrary library = null;
-        if (table.has("panels")) {
-            if (ui == null) throw new IllegalArgumentException("match panels need match-ui.json");
-            var p = table.getAsJsonObject("panels");
-            panels = new Panels(text(p, "hangar"), text(p, "result"), text(p, "resultUnit"),
-                    text(p, "resultPlayer"));
-            library = SourceUiLibrary.parse(ui);
-            for (String id : List.of(panels.hangar, panels.result, panels.resultUnit, panels.resultPlayer))
-                if (library.dialog(id) == null) throw new IllegalArgumentException("match panel " + id);
-        }
-        return new MatchPresentation(table.has("roomPanels") && table.get("roomPanels").getAsBoolean(), panels,
-                table.has("music") ? music(table.getAsJsonObject("music")) : null, library);
+        return new MatchPresentation(table.has("music") ? music(table.getAsJsonObject("music")) : null);
     }
 
     private static Music music(JsonObject m) {

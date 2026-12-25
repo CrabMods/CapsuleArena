@@ -18,6 +18,10 @@ public record SourceRoomView(UUID room,long revision,UUID host,int mode,int phas
         public Seat(UUID pilot,int unit,int team,boolean ready){this(pilot,unit,team,ready,List.of(unit),0);}
     }
     public SourceRoomView {seats=List.copyOf(seats);}
+    /** Servers before 0.1.2 decide a team match without sending pilot scores. */
+    public boolean scored() {
+        return roomType==1 || winner==0 || seats.stream().anyMatch(s->s.stars!=0 || s.kills!=0 || s.deaths!=0);
+    }
     /** A periodic authority refresh is not a new Screen. Rebuilding an
      * identical canvas destroys hover/pressed state (and render observers).
      * In RESULTS the source binding shows winner, not the transient status9

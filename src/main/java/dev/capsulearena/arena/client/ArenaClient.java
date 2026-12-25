@@ -15,7 +15,7 @@ public final class ArenaClient {
     private ArenaClient() {}
     public static void init(IEventBus bus) {
         bus.addListener((RegisterClientReloadListenersEvent event)->event.registerReloadListener(
-                (net.minecraft.server.packs.resources.ResourceManagerReloadListener)ArenaTheme::reload));
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener)resources->RoomUi.forgetMissing()));
         bus.addListener((RegisterKeyMappingsEvent event)->{
             event.register(ROOM_KEY);
             event.register(TAG_KEY);
@@ -39,13 +39,14 @@ public final class ArenaClient {
             MatchMusicPlayer.reset(); ArenaRoomClient.reset(); ArenaTagClient.reset(); ArenaGridClient.reset();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,MatchMusicPlayer::select);
-        // The imported room panels fill the screen; the battle HUD would show through them.
+        // The battle display would show around the room window.
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Pre event)->{
             if(Minecraft.getInstance().screen instanceof ArenaRoomScreen room && room.hidesHud())event.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event)->{
             if(Minecraft.getInstance().player==null)return;
-            if(!ArenaTheme.legacy()){ ArenaTheme.deck(event.getGuiGraphics());return; }
+            // Content without its own deck art gets plain cards.
+            if(dev.capsulearena.arena.hud.SourceTagHud.bundled().units().isEmpty()){ DeckCards.render(event.getGuiGraphics());return; }
             ArenaTagHudRenderer.render(event.getGuiGraphics());
             ArenaGridHudRenderer.render(event.getGuiGraphics());
         });

@@ -64,10 +64,9 @@ public final class SourceTagHud {
             var offset=data.getAsJsonArray("slotOffsets").get(i).getAsJsonArray();float x=ox+offset.get(0).getAsFloat(),y=oy+offset.get(1).getAsFloat();
             int state=state(v,i);String id="tag-bank-"+i;
             crop(out,id+"-frame",atlas,x,y,rect(data.getAsJsonArray(state==0?"frameReady":"frameOther")),0xFFFFFFFF);
-            var portrait=data.getAsJsonObject("portraits").getAsJsonObject(Integer.toString(v.banks().get(i).unitId()));
-            if(portrait==null)throw new IllegalArgumentException("unmapped native Tag portrait "+v.banks().get(i).unitId());
-            var uv=portrait.getAsJsonArray("uv");out.add(new SourceUiPanel.Draw(id+"-portrait",state,0,portrait.get("resource").getAsString(),x+5,y-7,92,92,
-                    uv.get(0).getAsFloat(),uv.get(1).getAsFloat(),uv.get(2).getAsFloat(),uv.get(3).getAsFloat(),state==0?0xFFFFFFFF:state==1?0xB4646464:0xB40A0A0A));
+            var portrait=DeckPortrait.of(data.getAsJsonObject("portraits"),v.banks().get(i).unitId());
+            if(portrait!=null)out.add(new SourceUiPanel.Draw(id+"-portrait",state,0,portrait.resource(),x+5,y-7,92,92,
+                    portrait.u0(),portrait.v0(),portrait.u1(),portrait.v1(),state==0?0xFFFFFFFF:state==1?0xB4646464:0xB40A0A0A));
             crop(out,id+"-hp-backing",atlas,x-16,y+96,rect(data.getAsJsonArray("hpBacking")),0xFFFFFFFF);
             int[] fill=rect(data.getAsJsonArray("hpFill"));fill[2]=hpWidth(v.banks().get(i));
             crop(out,id+"-hp-fill",atlas,x-14,y+97,fill,0xFFFFFFFF);

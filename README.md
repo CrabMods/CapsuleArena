@@ -16,20 +16,17 @@ In Creative mode, dismount and stand on open, level ground. Press **B** (rebinda
 | Tag battle | 接力战，选择母舰并配置多台机体，战斗中用 Tab 切换 |
 | AI practice | 加装 Capsule Arena AI 后显示，默认每位玩家对应一台敌方机器人 |
 
-The four defaults work without importing content. Grid and Tag use an explicit local carrier preset if the collection supplies no ship table. If an external ship table exists, its rows and validation take precedence. A collection can also bring its own room panels, result panels and music. They switch on when the content declares them. See [Match presentation](docs/MATCH_PRESENTATION.md).
+The four defaults work without importing content. Grid and Tag use an explicit local carrier preset if the collection supplies no ship table. If an external ship table exists, its rows and validation take precedence. A collection can also bring match music. See [Match presentation](docs/MATCH_PRESENTATION.md).
 
-内容包可以附带自己的房间面板、结算面板和对战音乐，声明后自动启用。格式见[对战演出说明](docs/MATCH_PRESENTATION.md)。团队模式的结算会记录每位玩家的星数、击坠、辅助和坠机。房间最多 12 人。
+内容包可以附带对战音乐，格式见[对战音乐说明](docs/MATCH_PRESENTATION.md)。团队模式的结算会记录每位玩家的星数、击坠、辅助和坠机。房间最多 12 人。
 
-## Replaceable art / 美术组件
+## Windows / 界面
 
-The default Skyport theme is drawn by [the pixel art generator](tools/generate_art.py). The lobby uses the current unit catalog for portraits. Replace only the files you need in a standard resource pack.
+The room windows are drawn with Minecraft's own container, slot, button and tab art, and show the units in 3D. A resource pack that restyles inventories and buttons restyles them too. The [translations](src/main/resources/assets/capsulearena_matches/lang) can be replaced by a resource pack.
 
-- [Theme manifest](src/main/resources/assets/capsulearena_matches/arena/theme.json) controls the palette and the texture and rectangle of each component. Each rectangle is `[x,y,width,height]` in virtual pixels. The sky, courier and wordmark use the 412 × 274 canvas. Mode icons are relative to their button.
-- [Textures](src/main/resources/assets/capsulearena_matches/textures/gui) can be replaced individually at the same path. The pack can also redirect a layer to a namespaced PNG.
-- [Nebula example](examples/nebula) changes the palette and the courier placement. Put the folder in `resourcepacks` and enable it above the default resources. Use F3 + T to reload after edits.
-- [Translations](src/main/resources/assets/capsulearena_matches/lang) contain the English and Simplified Chinese UI. Room authority, networking and collision logic remain on the server.
+界面使用 Minecraft 自带的容器、格子、按钮和标签页，机体以 3D 模型显示。修改物品栏和按钮的资源包会同时作用于这些窗口。选机页可以搜索名称或编号。
 
-背景、机器人、标题、各模式图标、颜色和本地化文案可通过资源包替换。多个包按优先级叠加。按钮排布、鼠标区域和操作含义由代码维护。将示例目录放进 `resourcepacks` 并启用即可试用第二套配色。
+Another mod can add a page to the first window with `RoomMenuTab.register` during client setup.
 
 ## Build
 

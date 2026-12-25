@@ -1,45 +1,35 @@
 package dev.capsulearena.arena.client;
-import dev.capsulearena.arena.hud.SourceRoomPanel;
+
+import dev.capsulearena.arena.battle.SourceRoomRoster;
 import dev.capsulearena.arena.network.RoomActionPayload;
 import dev.capsulearena.arena.network.RoomSnapshotPayload;
-
-import dev.capsulearena.client.hud.*;
-import dev.capsulearena.client.*;
-
-import net.minecraft.client.Minecraft;
 import dev.capsulearena.battle.SourceRoomUnitBanks;
-import dev.capsulearena.hud.*;
-import dev.capsulearena.network.*;
+import dev.capsulearena.hud.SourceUnitCatalog;
+import net.minecraft.client.gui.GuiGraphics;
 
-/** Same source catalog, but selection changes a lobby seat; never sandbox-spawns. */
-public final class ArenaRoomCatalogScreen extends ArenaSourceDialogScreen {
-    private final SourceCatalogPanel catalog;
-    private final RoomSnapshotPayload snapshot;
+/** Picks the unit of the player's seat, or of one place in their sortie order. */
+public final class ArenaRoomCatalogScreen extends RoomPickerScreen {
     private final int bankSlot;
-    public ArenaRoomCatalogScreen(RoomSnapshotPayload p) {this(p,0);}
-    public ArenaRoomCatalogScreen(RoomSnapshotPayload p,int slot) {this(p,create(p),slot);}
-    private static SourceCatalogPanel create(RoomSnapshotPayload p) {
-        var c=SourceUnitCatalog.bundled();return new SourceCatalogPanel(c,c.entries().stream()
-                .filter(e -> e.catalogEnabled() && !SourceRoomUnitBanks.forms(e.unitId(),p.mode()).isEmpty())
-                .map(e -> new SourceCatalogPanel.Node(e,1)).toList(),SourceRoomPanel.library());
+    public ArenaRoomCatalogScreen(RoomSnapshotPayload snapshot, int slot) {
+        super(SourceRoomRoster.deckMode(snapshot.mode()) ? RoomUi.label("rosterSlot", slot + 1) : RoomUi.label("roster"), snapshot,
+                SourceUnitCatalog.bundled().entries().stream()
+                        .filter(e -> e.catalogEnabled() && !SourceRoomUnitBanks.forms(e.unitId(), snapshot.mode()).isEmpty())
+                        .map(SourceUnitCatalog.Entry::unitId).toList(), chosen(snapshot, slot));
+        bankSlot = slot;
     }
-    private ArenaRoomCatalogScreen(RoomSnapshotPayload p,SourceCatalogPanel c,int slot) {
-        super(c.panel(),ignored -> {});snapshot=p;catalog=c;bankSlot=slot;
-        if(dev.capsulearena.arena.battle.SourceRoomRoster.deckMode(p.mode())) {
-            SourceRoomPanel.label(panel(),"CollectStatic1","deck-slot-"+(slot+1));panel().setVisible("CollectStatic1",true);
-        }
+    private static int chosen(RoomSnapshotPayload snapshot, int slot) {
+        var self = net.minecraft.client.Minecraft.getInstance().player.getUUID();
+        return snapshot.seats().stream().filter(s -> s.pilot().equals(self) && slot < s.banks().size()).map(s -> s.banks().get(slot)).findFirst().orElse(0);
     }
-    public SourceCatalogPanel catalog() {return catalog;}
-    public int bankSlot(){return bankSlot;}
-    @Override public void mouseMoved(double x,double y) {super.mouseMoved(x,y);catalog.updateHover();}
-    @Override public boolean mouseClicked(double x,double y,int button) {return !ArenaRoomClient.waiting() && super.mouseClicked(x,y,button);}
-    @Override public boolean mouseReleased(double x,double y,int button) {
-        if(ArenaRoomClient.waiting())return false;String name=panel().pressed();boolean yes=super.mouseReleased(x,y,button);if(!yes)return false;
-        if(name.equals("CloseBtn")){onClose();return true;}
-        int unit=catalog.activate(name);var current=ArenaRoomClient.current();
-        if(unit!=0 && current!=null && current.room().equals(snapshot.room()))
-            ArenaRoomClient.send(dev.capsulearena.arena.battle.SourceRoomRoster.deckMode(current.mode())?RoomActionPayload.Action.SELECT_BANK:RoomActionPayload.Action.SELECT,current.room(),current.revision(),unit,bankSlot);
-        return true;
+    public int bankSlot() { return bankSlot; }
+    @Override protected int chosen() { return chosen(snapshot, bankSlot); }
+    @Override protected String name(int id) { return RoomUi.unitName(id); }
+    @Override protected void drawIcon(GuiGraphics g, int id, int x, int y, int size) { RoomUi.portrait(g, id, x, y, size); }
+    @Override protected void drawLarge(GuiGraphics g, int id, int x, int y, int w, int h) { RoomUi.unit(g, id, x + w / 2f, y + h, w * .8f, h, 24, opened); }
+    @Override protected void choose(int id) {
+        var room = ArenaRoomClient.current();
+        if (room == null || !room.room().equals(snapshot.room())) return;
+        ArenaRoomClient.send(SourceRoomRoster.deckMode(room.mode()) ? RoomActionPayload.Action.SELECT_BANK : RoomActionPayload.Action.SELECT,
+                room.room(), room.revision(), id, bankSlot);
     }
-    @Override public void onClose() {var p=ArenaRoomClient.current();Minecraft.getInstance().setScreen(p==null?null:new ArenaRoomScreen(p));}
 }

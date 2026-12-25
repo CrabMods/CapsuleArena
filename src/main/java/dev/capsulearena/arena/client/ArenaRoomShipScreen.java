@@ -1,27 +1,23 @@
 package dev.capsulearena.arena.client;
+
 import dev.capsulearena.arena.network.RoomActionPayload;
 import dev.capsulearena.arena.network.RoomSnapshotPayload;
+import net.minecraft.client.gui.GuiGraphics;
 
-import dev.capsulearena.client.hud.*;
-import dev.capsulearena.client.*;
-
-import net.minecraft.client.Minecraft;
-import dev.capsulearena.arena.hud.SourceRoomShipPanel;
-import dev.capsulearena.network.*;
-
-/** Source-art selection; server resolves keyed0096 fields, never client stats. */
-public final class ArenaRoomShipScreen extends ArenaSourceDialogScreen {
-    private final SourceRoomShipPanel ships;
-    private final RoomSnapshotPayload snapshot;
-    public ArenaRoomShipScreen(RoomSnapshotPayload p){this(p,new SourceRoomShipPanel());}
-    private ArenaRoomShipScreen(RoomSnapshotPayload p,SourceRoomShipPanel s){super(s.panel(),ignored->{});snapshot=p;ships=s;}
-    @Override public boolean mouseClicked(double x,double y,int button){return !ArenaRoomClient.waiting() && super.mouseClicked(x,y,button);}
-    @Override public boolean mouseReleased(double x,double y,int button){
-        if(ArenaRoomClient.waiting())return false;String name=panel().pressed();boolean used=super.mouseReleased(x,y,button);if(!used)return false;
-        if(name.equals("CloseBtn")){onClose();return true;}
-        int ship=ships.activate(name);var p=ArenaRoomClient.current();
-        if(ship!=0 && p!=null && p.room().equals(snapshot.room()))ArenaRoomClient.send(RoomActionPayload.Action.SELECT_SHIP,p.room(),p.revision(),ship,0);
-        return true;
+/** Picks the carrier of the player's seat; the server resolves its values. */
+public final class ArenaRoomShipScreen extends RoomPickerScreen {
+    public ArenaRoomShipScreen(RoomSnapshotPayload snapshot) { super(RoomUi.label("load"), snapshot, RoomUi.ships(), chosen(snapshot)); }
+    private static int chosen(RoomSnapshotPayload snapshot) {
+        var self = net.minecraft.client.Minecraft.getInstance().player.getUUID();
+        return snapshot.seats().stream().filter(s -> s.pilot().equals(self)).mapToInt(RoomSnapshotPayload.Seat::shipId).findFirst().orElse(0);
     }
-    @Override public void onClose(){var p=ArenaRoomClient.current();Minecraft.getInstance().setScreen(p==null?null:new ArenaRoomScreen(p));}
+    @Override protected int chosen() { return chosen(snapshot); }
+    @Override protected String name(int id) { return RoomUi.shipName(id); }
+    @Override protected void drawIcon(GuiGraphics g, int id, int x, int y, int size) { RoomUi.ship(g, id, x, y, size, size); }
+    @Override protected void drawLarge(GuiGraphics g, int id, int x, int y, int w, int h) { RoomUi.ship(g, id, x, y, w, h); }
+    @Override protected void choose(int id) {
+        var room = ArenaRoomClient.current();
+        if (room != null && room.room().equals(snapshot.room()))
+            ArenaRoomClient.send(RoomActionPayload.Action.SELECT_SHIP, room.room(), room.revision(), id, 0);
+    }
 }

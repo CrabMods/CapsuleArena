@@ -75,26 +75,23 @@ public final class ArenaRoomClient {
             if(action!=RoomActionPayload.Action.OPEN && action!=RoomActionPayload.Action.LEAVE)mutationCooldown=3;
             pending=null;action=null;
         }current=p;
-        if (!ArenaTheme.legacy()) {
-            if(p.phase()==4 || p.status()==7 || p.phase()==2 && !inspect) {
-                if(mc.screen instanceof SkyportScreen)mc.setScreen(null);
-                return;
-            }
-            if(mc.screen instanceof SkyportScreen screen)screen.refresh(p);
-            else if(mc.screen==null && (reply || p.phase()==3))mc.setScreen(new SkyportScreen(p));
-            return;
-        }
-        if(p.phase()==4 || p.status()==7) {if(mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen)mc.setScreen(null);return;}
+        for(var seat:p.seats())if(seat.pilot().equals(mc.player.getUUID()) && seat.unit()!=0)lastUnit=seat.unit();
+        boolean joined=mc.screen instanceof ArenaRoomScreen || mc.screen instanceof RoomPickerScreen;
         // Opening the room during a match shows it, so the player can check the seats or leave.
         boolean watching=inspect || mc.screen instanceof ArenaRoomScreen open && open.snapshot().phase()==2;
-        if(p.phase()==2 && !watching) {if(mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen)mc.setScreen(null);return;}
-        if((mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen) && !reply)return;
-        boolean allowed=mc.screen==null || mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomSetupScreen || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen;
-        if(allowed && (reply || p.phase()==3 || mc.screen instanceof ArenaRoomScreen)) {
-            if(p.room().equals(RoomActionPayload.NONE))mc.setScreen(new ArenaRoomSetupScreen(p));
-            else mc.setScreen(new ArenaRoomScreen(p));
-        }
+        if(p.phase()==4 || p.status()==7 || p.phase()==2 && !watching) {if(joined)mc.setScreen(null);return;}
+        if(mc.screen instanceof RoomPickerScreen && !reply)return;
+        if(mc.screen!=null && !RoomUi.isRoomWindow(mc.screen))return;
+        if(!reply && p.phase()!=3 && !joined)return;
+        if(p.room().equals(RoomActionPayload.NONE)) {
+            if(mc.screen instanceof ArenaRoomSetupScreen setup)setup.refresh(p);
+            else mc.setScreen(new ArenaRoomSetupScreen(p));
+        } else if(mc.screen instanceof ArenaRoomScreen room && room.snapshot().room().equals(p.room()))room.refresh(p);
+        else mc.setScreen(new ArenaRoomScreen(p));
     }
+    private static int lastUnit;
+    /** The unit this player used last in a room, for the picture on the first window. */
+    static int lastUnit() {return lastUnit==0 ? lastUnit=ArenaRoomSetupScreen.firstUnit(1) : lastUnit;}
     public static void tick() {
         if(mutationCooldown>0)mutationCooldown--;
         if(resend && mutationCooldown==0) {

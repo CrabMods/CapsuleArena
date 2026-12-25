@@ -54,8 +54,7 @@ public final class MatchMusicPlayer {
         var music = MatchPresentation.get().music();
         if (music == null) return;
         var room = ArenaRoomClient.current();
-        boolean screen = mc.screen instanceof SkyportScreen || mc.screen instanceof ArenaRoomScreen || mc.screen instanceof ArenaRoomSetupScreen
-                || mc.screen instanceof ArenaRoomCatalogScreen || mc.screen instanceof ArenaRoomShipScreen;
+        boolean screen = RoomUi.isRoomWindow(mc.screen);
         var cue = mc.level == null || room == null || room.status() == 7 ? null
                 : MatchCue.of(music, room.view(), !room.room().equals(RoomActionPayload.NONE), screen, mc.level.dimension().location().toString());
         var sounds = mc.getSoundManager();
